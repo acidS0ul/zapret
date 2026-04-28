@@ -13,12 +13,10 @@ ZAPRET_CONFIG=${ZAPRET_CONFIG:-"$ZAPRET_RW/config"}
 ZAPRET_CONFIG_DEFAULT="$ZAPRET_BASE/config.default"
 IPSET_DIR="$ZAPRET_BASE/ipset"
 
-[ -f "$ZAPRET_CONFIG" ] || {
-	ZAPRET_CONFIG_DIR="$(dirname "$ZAPRET_CONFIG")"
-	[ -d "$ZAPRET_CONFIG_DIR" ] || mkdir -p "$ZAPRET_CONFIG_DIR"
-	cp "$ZAPRET_CONFIG_DEFAULT" "$ZAPRET_CONFIG"
-}
-. "$ZAPRET_CONFIG"
+# Create config directory if needed (config will be created after check_dns)
+ZAPRET_CONFIG_DIR="$(dirname "$ZAPRET_CONFIG")"
+[ -d "$ZAPRET_CONFIG_DIR" ] || mkdir -p "$ZAPRET_CONFIG_DIR"
+
 . "$ZAPRET_BASE/common/base.sh"
 . "$ZAPRET_BASE/common/elevate.sh"
 . "$ZAPRET_BASE/common/fwtype.sh"
@@ -280,6 +278,37 @@ select_getlist()
 	fi
 	GETLIST=""
 	write_config_var GETLIST
+}
+
+select_preset_config()
+{
+	local preset_list f
+
+	[ -d "$EXEDIR/configurations" ] || return
+
+	for f in "$EXEDIR/configurations/"*; do
+		[ -f "$f" ] && case "$(basename "$f")" in
+			.git|README.md) ;;
+			*) preset_list="$preset_list $(basename "$f")" ;;
+		esac
+	done
+
+	[ -z "$preset_list" ] && return
+
+	echo
+	echo "Available configuration presets:"
+	echo "(select 'none' for interactive config)"
+	ask_list SELECTED_PRESET "none$preset_list" "none" || SELECTED_PRESET=
+
+	[ -z "$SELECTED_PRESET" ] || [ "$SELECTED_PRESET" = "none" ] && {
+		SELECTED_PRESET=
+		cp "$ZAPRET_CONFIG_DEFAULT" "$ZAPRET_CONFIG"
+		. "$ZAPRET_CONFIG"
+		return 0
+	}
+
+	ln -sf "$EXEDIR/configurations/$SELECTED_PRESET" "$ZAPRET_CONFIG"
+	. "$ZAPRET_CONFIG"
 }
 
 ask_config()
@@ -679,6 +708,7 @@ install_systemd()
 	check_readonly_system
 	check_location copy_all
 	check_dns
+	select_preset_config
 	check_virt
 	service_stop_systemd
 	select_fwtype
@@ -707,6 +737,7 @@ _install_sysv()
 	check_readonly_system
 	check_location copy_all
 	check_dns
+	select_preset_config
 	check_virt
 	service_stop_sysv
 	select_fwtype
@@ -745,6 +776,7 @@ install_linux()
 	require_root
 	check_location copy_all
 	check_dns
+	select_preset_config
 	check_virt
 	select_fwtype
 	check_prerequisites_linux
@@ -821,6 +853,7 @@ install_openwrt()
 	check_location copy_openwrt
 	install_binaries
 	check_dns
+	select_preset_config
 	check_virt
 
 	local FWTYPE_OLD=$FWTYPE
@@ -886,6 +919,7 @@ install_macos()
 	remove_pf_zapret_hooks
 	install_binaries
 	check_dns
+	select_preset_config
 	select_ipv6
 	ask_config
 	service_install_macos
