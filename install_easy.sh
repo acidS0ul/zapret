@@ -311,6 +311,35 @@ select_preset_config()
 	. "$ZAPRET_CONFIG"
 }
 
+select_local_lists()
+{
+	local list_source ipban_answer
+
+	[ -d "$IPSET_DIR/list" ] || return
+
+	echo
+	echo "Select local domain list (or none to download via GETLIST):"
+	ask_list list_source "none basic ultimate" "none" || list_source=
+
+	case "$list_source" in
+		basic)
+			# [ -f "$IPSET_DIR/zapret-hosts-user.txt" ] ||
+				cp "$IPSET_DIR/list/list-basic.txt" "$IPSET_DIR/zapret-hosts-user.txt"
+			;;
+		ultimate)
+			# [ -f "$IPSET_DIR/zapret-hosts-user.txt" ] ||
+				cp "$IPSET_DIR/list/list-ultimate.txt" "$IPSET_DIR/zapret-hosts-user.txt"
+			;;
+	esac
+
+	echo
+	echo "Include IP ban list (ipset-discord.txt)?"
+	ask_yes_no N "copy IP ban list" && {
+		# [ -f "$IPSET_DIR/zapret-ip-user-ipban.txt" ] ||
+			cp "$IPSET_DIR/list/ipset-discord.txt" "$IPSET_DIR/zapret-ip-user-ipban.txt"
+	}
+}
+
 ask_config()
 {
 	select_mode
@@ -709,6 +738,7 @@ install_systemd()
 	check_location copy_all
 	check_dns
 	select_preset_config
+	select_local_lists
 	check_virt
 	service_stop_systemd
 	select_fwtype
@@ -738,6 +768,7 @@ _install_sysv()
 	check_location copy_all
 	check_dns
 	select_preset_config
+	select_local_lists
 	check_virt
 	service_stop_sysv
 	select_fwtype
@@ -777,6 +808,7 @@ install_linux()
 	check_location copy_all
 	check_dns
 	select_preset_config
+	select_local_lists
 	check_virt
 	select_fwtype
 	check_prerequisites_linux
@@ -854,6 +886,7 @@ install_openwrt()
 	install_binaries
 	check_dns
 	select_preset_config
+	select_local_lists
 	check_virt
 
 	local FWTYPE_OLD=$FWTYPE
@@ -920,6 +953,7 @@ install_macos()
 	install_binaries
 	check_dns
 	select_preset_config
+	select_local_lists
 	select_ipv6
 	ask_config
 	service_install_macos
