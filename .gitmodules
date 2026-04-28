@@ -1,3 +1,6 @@
 [submodule "configurations"]
 	path = configurations
 	url = https://github.com/acidS0ul/zapret-configurations
+[submodule "ipset/list"]
+	path = ipset/list
+	url = https://github.com/acidS0ul/zapret-ipsets-list
