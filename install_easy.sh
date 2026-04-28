@@ -323,20 +323,17 @@ select_local_lists()
 
 	case "$list_source" in
 		basic)
-			# [ -f "$IPSET_DIR/zapret-hosts-user.txt" ] ||
-				cp "$IPSET_DIR/list/list-basic.txt" "$IPSET_DIR/zapret-hosts-user.txt"
+			cp "$IPSET_DIR/list/list-basic.txt" "$IPSET_DIR/zapret-hosts-user.txt"
 			;;
 		ultimate)
-			# [ -f "$IPSET_DIR/zapret-hosts-user.txt" ] ||
-				cp "$IPSET_DIR/list/list-ultimate.txt" "$IPSET_DIR/zapret-hosts-user.txt"
+			cp "$IPSET_DIR/list/list-ultimate.txt" "$IPSET_DIR/zapret-hosts-user.txt"
 			;;
 	esac
 
 	echo
 	echo "Include IP ban list (ipset-discord.txt)?"
 	ask_yes_no N "copy IP ban list" && {
-		# [ -f "$IPSET_DIR/zapret-ip-user-ipban.txt" ] ||
-			cp "$IPSET_DIR/list/ipset-discord.txt" "$IPSET_DIR/zapret-ip-user-ipban.txt"
+		cp "$IPSET_DIR/list/ipset-discord.txt" "$IPSET_DIR/zapret-ip-user-ipban.txt"
 	}
 }
 
@@ -745,8 +742,10 @@ install_systemd()
 	check_prerequisites_linux
 	install_binaries
 	select_ipv6
-	ask_config_offload
-	ask_config
+	if [ ! -f "$ZAPRET_CONFIG" ]; then
+    	ask_config_offload
+    	ask_config
+	fi
 	service_install_systemd
 	download_list
 	# in case its left from old version of zapret
@@ -775,8 +774,10 @@ _install_sysv()
 	check_prerequisites_linux
 	install_binaries
 	select_ipv6
-	ask_config_offload
-	ask_config
+	if [ ! -f "$ZAPRET_CONFIG" ]; then
+    	ask_config_offload
+    	ask_config
+	fi
 	$1
 	download_list
 	crontab_del_quiet
@@ -814,8 +815,10 @@ install_linux()
 	check_prerequisites_linux
 	install_binaries
 	select_ipv6
-	ask_config_offload
-	ask_config
+	if [ ! -f "$ZAPRET_CONFIG" ]; then
+    	ask_config_offload
+    	ask_config
+	fi
 	download_list
 	crontab_del_quiet
 	# desktop system. more likely up at daytime
@@ -898,9 +901,11 @@ install_openwrt()
 	select_fwtype
 	select_ipv6
 	check_prerequisites_openwrt
-	ask_config
-	ask_config_tmpdir
-	ask_config_offload
+	if [ ! -f "$ZAPRET_CONFIG" ]; then
+    	ask_config
+    	ask_config_tmpdir
+    	ask_config_offload
+	fi
 	# stop and reinstall sysv init
 	install_sysv_init
 	[ "$FWTYPE_OLD" != "$FWTYPE" -a "$FWTYPE_OLD" = iptables -a -n "$OPENWRT_FW3" ] && remove_openwrt_firewall
